@@ -1,0 +1,279 @@
+name: Validate the four QWAS checkout examples
+on:
+  push:
+    branches: [ci/qwas-checkout-examples]
+permissions:
+  contents: read
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+            fetch-depth: 0
+            ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+      - name: Verify source and produce a synthetic scan report
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          git diff --exit-code HEAD -- README.md
+          printf 'QWAS checkout and artifact fixture\n' > "$RUNNER_TEMP/expected.txt"
+      - name: Upload the synthetic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: QWAS-readme-push
+          path: ${{ runner.temp }}/expected.txt
+          if-no-files-found: error
+      - name: README checkout (explicit token)
+        uses: actions/checkout@v4
+        with:
+         repository: rksharma-owg/github-action-qwas
+         ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+         path: ./
+         token: ${{ secrets.GITHUB_TOKEN }}
+         persist-credentials: false
+
+      - name: README download (explicit token)
+        uses: actions/download-artifact@v4
+        with:
+         name: QWAS-readme-push
+         path: ${{ runner.temp }}/explicit
+      - name: Verify checkout and report (explicit token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo "Checkout unexpectedly persisted Git credentials" >&2
+            exit 1
+          fi
+          cmp "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/explicit/expected.txt"
+      - name: README checkout (default token)
+        uses: actions/checkout@v4
+        with:
+         repository: rksharma-owg/github-action-qwas
+         ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+         path: ./
+         persist-credentials: false
+
+      - name: README download (default token)
+        uses: actions/download-artifact@v4
+        with:
+         name: QWAS-readme-push
+         path: ${{ runner.temp }}/default
+      - name: Verify checkout and report (default token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo "Checkout unexpectedly persisted Git credentials" >&2
+            exit 1
+          fi
+          cmp "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/default/expected.txt"
+  pull-request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+      - name: Verify source and produce a synthetic scan report
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          git diff --exit-code HEAD -- README.md
+          printf 'QWAS checkout and artifact fixture\n' > "$RUNNER_TEMP/expected.txt"
+      - name: Upload the synthetic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: QWAS-readme-pull-request
+          path: ${{ runner.temp }}/expected.txt
+          if-no-files-found: error
+      - name: README checkout (explicit token)
+        uses: actions/checkout@v4
+        with:
+           repository: rksharma-owg/github-action-qwas
+           ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+           path: ./
+           token: ${{ secrets.GITHUB_TOKEN }}
+           persist-credentials: false
+
+      - name: README download (explicit token)
+        uses: actions/download-artifact@v4
+        with:
+           name: QWAS-readme-pull-request
+           path: ${{ runner.temp }}/explicit
+      - name: Verify checkout and report (explicit token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo "Checkout unexpectedly persisted Git credentials" >&2
+            exit 1
+          fi
+          cmp "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/explicit/expected.txt"
+      - name: README checkout (default token)
+        uses: actions/checkout@v4
+        with:
+           repository: rksharma-owg/github-action-qwas
+           ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+           path: ./
+           persist-credentials: false
+
+      - name: README download (default token)
+        uses: actions/download-artifact@v4
+        with:
+           name: QWAS-readme-pull-request
+           path: ${{ runner.temp }}/default
+      - name: Verify checkout and report (default token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo "Checkout unexpectedly persisted Git credentials" >&2
+            exit 1
+          fi
+          cmp "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/default/expected.txt"
+  manual:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+      - name: Verify source and produce a synthetic scan report
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          git diff --exit-code HEAD -- README.md
+          printf 'QWAS checkout and artifact fixture\n' > "$RUNNER_TEMP/expected.txt"
+      - name: Upload the synthetic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: QWAS-readme-manual
+          path: ${{ runner.temp }}/expected.txt
+          if-no-files-found: error
+      - name: README checkout (explicit token)
+        uses: actions/checkout@v4
+        with:
+           repository: rksharma-owg/github-action-qwas
+           ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+           path: ./
+           token: ${{ secrets.GITHUB_TOKEN }}
+           persist-credentials: false
+
+      - name: README download (explicit token)
+        uses: actions/download-artifact@v4
+        with:
+           name: QWAS-readme-manual
+           path: ${{ runner.temp }}/explicit
+      - name: Verify checkout and report (explicit token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo "Checkout unexpectedly persisted Git credentials" >&2
+            exit 1
+          fi
+          cmp "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/explicit/expected.txt"
+      - name: README checkout (default token)
+        uses: actions/checkout@v4
+        with:
+           repository: rksharma-owg/github-action-qwas
+           ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+           path: ./
+           persist-credentials: false
+
+      - name: README download (default token)
+        uses: actions/download-artifact@v4
+        with:
+           name: QWAS-readme-manual
+           path: ${{ runner.temp }}/default
+      - name: Verify checkout and report (default token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo "Checkout unexpectedly persisted Git credentials" >&2
+            exit 1
+          fi
+          cmp "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/default/expected.txt"
+  scheduled:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+      - name: Verify source and produce a synthetic scan report
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          git diff --exit-code HEAD -- README.md
+          printf 'QWAS checkout and artifact fixture\n' > "$RUNNER_TEMP/expected.txt"
+      - name: Upload the synthetic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: QWAS-readme-scheduled
+          path: ${{ runner.temp }}/expected.txt
+          if-no-files-found: error
+      - name: README checkout (explicit token)
+        uses: actions/checkout@v4
+        with:
+           repository: rksharma-owg/github-action-qwas
+           ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+           path: ./
+           token: ${{ secrets.GITHUB_TOKEN }}
+           persist-credentials: false
+
+      - name: README download (explicit token)
+        uses: actions/download-artifact@v4
+        with:
+           name: QWAS-readme-scheduled
+           path: ${{ runner.temp }}/explicit
+      - name: Verify checkout and report (explicit token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo "Checkout unexpectedly persisted Git credentials" >&2
+            exit 1
+          fi
+          cmp "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/explicit/expected.txt"
+      - name: README checkout (default token)
+        uses: actions/checkout@v4
+        with:
+           repository: rksharma-owg/github-action-qwas
+           ref: de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc
+           path: ./
+           persist-credentials: false
+
+      - name: README download (default token)
+        uses: actions/download-artifact@v4
+        with:
+           name: QWAS-readme-scheduled
+           path: ${{ runner.temp }}/default
+      - name: Verify checkout and report (default token)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "de9e00e7a728f2cbf807bea0b51b8f46bd6a7bcc"
+          if git config --local --get-regexp '^http\..*\.extraheader$' >/dev/null; then
+            echo "Checkout unexpectedly persisted Git credentials" >&2
+            exit 1
+          fi
+          cmp "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/default/expected.txt"
